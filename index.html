@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>La Mexicana POS - Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --rosa: #ff2d55; --verde: #006847; --verde-claro: #10b981; 
+            --negro: #1a1a1a; --gris: #f4f4f9; --oro: #d4af37; 
+            --rojo: #d32f2f; --azul: #007bff; 
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--gris); color: var(--negro); padding-bottom: 100px; }
+
+        header { background: var(--verde); color: white; padding: 10px 15px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .tabs-container { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+        .tabs-mesas { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; flex-grow: 1; }
+        
+        .tab-wrapper { display: flex; align-items: center; background: rgba(255,255,255,0.1); border-radius: 10px; padding: 2px 8px; }
+        .tab-wrapper.active { background: var(--oro); color: var(--negro); }
+        .tab { border: none; background: none; color: inherit; padding: 8px 4px; font-size: 0.75rem; white-space: nowrap; font-weight: 600; }
+        .btn-del-mesa { border: none; background: none; color: inherit; font-size: 0.9rem; margin-left: 5px; opacity: 0.6; padding: 5px; }
+
+        .cat-container { display: flex; gap: 8px; overflow-x: auto; padding: 10px 15px; background: white; border-bottom: 1px solid #eee; }
+        .cat-btn { border: 1px solid #ddd; background: white; padding: 8px 15px; border-radius: 20px; font-size: 0.7rem; white-space: nowrap; font-weight: 600; }
+        .cat-btn.active { background: var(--verde); color: white; border-color: var(--verde); }
+
+        .product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 15px; }
+        .p-card { background: white; padding: 20px 10px; border-radius: 15px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: relative; }
+        
+        #checkout-panel { position: fixed; bottom: 0; left: 0; width: 100%; background: white; border-radius: 25px 25px 0 0; transform: translateY(100%); transition: 0.3s; z-index: 300; padding: 20px; box-shadow: 0 -5px 30px rgba(0,0,0,0.2); }
+        #checkout-panel.open { transform: translateY(0); }
+        
+        .modal { display: none; position: fixed; inset: 0; z-index: 600; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; padding: 20px; }
+        .modal-content { background: white; padding: 25px; border-radius: 25px; width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto; }
+
+        .grid-selection { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .card-select { background: #f8f9fa; border: 2px solid #eee; padding: 15px 10px; border-radius: 15px; text-align: center; cursor: pointer; transition: 0.2s; position: relative; }
+        .card-select.active { border-color: var(--verde-claro); background: #f0fdf4; }
+        .card-select b { font-size: 0.7rem; text-transform: uppercase; display: block; }
+        .card-select span { font-size: 0.6rem; color: #999; }
+        .card-select.active b { color: var(--verde); }
+
+        .extra-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 5px; border-bottom: 1px solid #f0f0f0; }
+        .btn-main { width: 100%; padding: 16px; border: none; border-radius: 12px; font-weight: 800; font-size: 1rem; margin-top: 10px; cursor: pointer; }
+        
+        input, select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 10px; margin-top: 5px; font-size: 0.9rem; background: white; }
+        
+        .whatsapp-input-container { background: #f8f9fa; border: 2px solid #e9ecef; border-radius: 15px; padding: 10px; margin-bottom: 10px; }
+        .whatsapp-input-container label { font-size: 0.6rem; font-weight: 800; color: var(--verde-claro); display: block; margin-bottom: 4px; margin-left: 5px; }
+        .whatsapp-input-container input { background: transparent; border: none; padding: 5px; margin: 0; font-weight: 600; color: var(--negro); }
+
+        .fab { position: fixed; bottom: 20px; right: 20px; background: var(--rosa); color: white; padding: 15px 25px; border-radius: 30px; border: none; font-weight: 800; z-index: 200; box-shadow: 0 5px 15px rgba(255,45,85,0.4); }
+
+        #view-corte { display: none; position: fixed; inset: 0; z-index: 500; background: #f0f2f5; overflow-y: auto; padding-bottom: 40px; }
+        .corte-card { background: white; margin: 15px; padding: 20px; border-radius: 20px; }
+    </style>
+</head>
+<body onload="init()">
+
+<header>
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h1 style="font-size: 1rem; font-weight: 800;">LA MEXICANA 🌮</h1>
+        <div style="display:flex; gap:5px;">
+            <button onclick="abrirAdminCats()" style="background:var(--negro); color:white; border:none; padding:8px; border-radius:8px; font-size:0.6rem;">📂 CAT</button>
+            <button onclick="abrirAdminExtras()" style="background:var(--negro); color:white; border:none; padding:8px; border-radius:8px; font-size:0.6rem;">⚙️ EXTRAS</button>
+            <button onclick="abrirCorte()" style="background:var(--oro); border:none; padding:8px; border-radius:8px; font-weight:800; font-size:0.6rem;">📊 CORTE</button>
+        </div>
+    </div>
+    <div class="tabs-container">
+        <div class="tabs-mesas" id="tabs-mesas"></div>
+        <button onclick="agregarNuevaMesa()" style="background:var(--rosa); color:white; border:none; width:35px; height:35px; border-radius:10px; font-weight:800;">+</button>
+    </div>
+</header>
+
+<div style="padding:10px 15px; background:white; display:flex; gap:8px;">
+    <input type="text" id="input-busqueda" placeholder="Buscar producto..." onkeyup="renderMenu(this.value)" style="flex-grow:1;">
+    <button onclick="crearNuevaSeccion()" style="border:none; background:var(--verde); color:white; border-radius:10px; padding:0 12px; font-weight:800;">📂+</button>
+    <button onclick="crearProductoAlMenu()" style="border:none; background:var(--verde); color:white; border-radius:10px; padding:0 12px; font-weight:800;">🍕+</button>
+</div>
+
+<div class="cat-container" id="cats-list"></div>
+<div class="product-grid" id="menu-grid"></div>
+
+<button class="fab" onclick="toggleCheckout()"><span id="cart-badge">0</span> CUENTA</button>
+
+<div id="modal-admin-cats" class="modal">
+    <div class="modal-content">
+        <h3 style="text-align:center; font-size:0.9rem; margin-bottom:5px;">LLEVAN VERDURA</h3>
+        <p style="font-size:0.6rem; color:#999; text-align:center; margin-bottom:15px;">Selecciona las categorías que activan la opción de verdura</p>
+        <div id="grid-admin-cats" class="grid-selection"></div>
+        <button class="btn-main" style="background:var(--negro); color:white; margin-top:20px;" onclick="cerrarModal('modal-admin-cats')">GUARDAR CAMBIOS</button>
+    </div>
+</div>
+
+<div id="modal-admin-extras" class="modal">
+    <div class="modal-content">
+        <h3 style="text-align:center; font-size:0.9rem; margin-bottom:15px;">GESTIONAR EXTRAS</h3>
+        <div style="background:#f8f9fa; padding:15px; border-radius:20px; margin-bottom:20px;">
+            <input type="text" id="new-extra-name" placeholder="Ej: Queso o Piña">
+            <input type="number" id="new-extra-price" placeholder="Precio extra ($)">
+            <label style="font-size:0.6rem; font-weight:800; display:block; margin-top:10px; color:var(--verde);">MOSTRAR SOLO EN:</label>
+            <select id="new-extra-cat"></select>
+            <button class="btn-main" style="background:var(--verde); color:white; font-size:0.8rem;" onclick="agregarExtraGlobal()">+ AGREGAR</button>
+        </div>
+        <div id="lista-admin-extras" style="max-height: 200px; overflow-y: auto;"></div>
+        <button class="btn-main" style="background:#eee; margin-top:10px;" onclick="cerrarModal('modal-admin-extras')">CERRAR</button>
+    </div>
+</div>
+
+<div id="modal-opciones" class="modal">
+    <div class="modal-content">
+        <h3 id="modal-titulo-prod" style="text-align:center; font-size:1.1rem;"></h3>
+        <p id="modal-precio-base" style="text-align:center; color:var(--verde); font-weight:800; margin-bottom:15px;"></p>
+        
+        <div id="seccion-verdura">
+            <p style="font-size:0.7rem; font-weight:800; margin-bottom:8px;">PREPARACIÓN:</p>
+            <div class="grid-selection" style="margin-bottom:20px;">
+                <div id="card-con-v" class="card-select" onclick="setVerdura('C/ Verdura')"><b>CON VERDURA</b></div>
+                <div id="card-sin-v" class="card-select" onclick="setVerdura('S/ Verdura')"><b>SIN VERDURA</b></div>
+            </div>
+        </div>
+
+        <p id="titulo-extras" style="font-size:0.7rem; font-weight:800; margin-bottom:8px;">EXTRAS DISPONIBLES:</p>
+        <div id="grid-extras-pedido" class="grid-selection"></div>
+
+        <button class="btn-main" style="background:var(--rosa); color:white; margin-top:25px;" onclick="confirmarPedido()">AGREGAR <span id="total-modal"></span></button>
+        <button style="width:100%; background:none; border:none; margin-top:15px; color:#999; font-size:0.8rem;" onclick="cerrarModal('modal-opciones')">CANCELAR</button>
+    </div>
+</div>
+
+<div id="modal-efectivo" class="modal">
+    <div class="modal-content">
+        <h3 style="font-weight: 800; text-align: center;">PAGO EN EFECTIVO</h3>
+        <p id="txt-total-efectivo" style="text-align: center; font-size: 1.5rem; font-weight: 800; margin: 10px 0;"></p>
+        <div class="grid-selection">
+            <button class="btn-main" style="background:#eee; font-size:0.8rem;" onclick="finalizarVentaEfectivoConfirmada()">PAGO EXACTO</button>
+            <button class="btn-main" style="background:var(--verde); color:white; font-size:0.8rem;" onclick="mostrarOtro()">OTRO MONTO</button>
+        </div>
+        <input type="number" id="input-otro-pago" placeholder="¿Con cuánto pagan?" style="display:none; margin-top:10px;" onkeyup="calcularCambio(this.value)">
+        <div id="resultado-cambio" style="margin-top: 15px; padding: 15px; background: #f0fdf4; border-radius: 15px; display: none; text-align: center;">
+            <h2 id="txt-cambio-valor" style="color: var(--verde); font-size: 2rem;">$0</h2>
+            <p style="font-size: 0.6rem;">CAMBIO</p>
+        </div>
+        <button class="btn-main" style="background:var(--verde); color:white; margin-top:10px;" onclick="finalizarVentaEfectivoConfirmada()">FINALIZAR</button>
+        <button style="width:100%; background:none; border:none; margin-top:10px; color:#999;" onclick="cerrarModal('modal-efectivo')">Cancelar</button>
+    </div>
+</div>
+
+<div id="view-corte">
+    <div style="background:white; padding:15px; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:100;">
+        <h2 style="font-weight:800; color:var(--verde);">CORTE DEL DÍA</h2>
+        <button onclick="cerrarCorte()" style="border:none; background:#eee; padding:8px 15px; border-radius:10px;">Cerrar</button>
+    </div>
+    <div style="background: var(--negro); color:white; margin:15px; padding:30px; border-radius:20px; text-align:center;">
+        <p style="font-size:0.7rem; opacity:0.7;">VENTA DE HOY</p>
+        <h1 id="corte-total" style="font-size:2.5rem;">$0</h1>
+    </div>
+    <div class="corte-card">
+        <h4 style="font-size:0.8rem; margin-bottom:10px;">HISTORIAL DE HOY</h4>
+        <div id="corte-por-mesas"></div>
+    </div>
+    <div style="padding:0 15px;"><button onclick="cerrarTurno()" class="btn-main" style="background:var(--rosa); color:white;">FINALIZAR TURNO</button></div>
+    <div id="historial-cortes-lista" style="padding:20px 15px;"></div>
+</div>
+
+<div id="checkout-panel">
+    <div id="lista-comanda" style="max-height: 40vh; overflow-y: auto;"></div>
+    <div style="padding: 15px 5px; border-top: 2px solid #eee; display:flex; justify-content:space-between; font-weight:800; font-size:1.3rem;">
+        <span>TOTAL:</span><span id="txt-total">$0</span>
+    </div>
+    <div class="whatsapp-input-container">
+        <label>TELÉFONO WHATSAPP</label>
+        <input type="number" id="num-whatsapp" placeholder="Ej: 52155..." autofocus>
+    </div>
+    <button onclick="enviarTicketWhatsApp()" style="width:100%; background:var(--verde-claro); color:white; padding:15px; border-radius:12px; border:none; font-weight:800; margin-bottom:10px;">📱 ENVIAR TICKET</button>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <button style="background:var(--verde); color:white; padding:15px; border-radius:12px; border:none; font-weight:800;" onclick="abrirModalEfectivo()">💵 EFECTIVO</button>
+        <button style="background:var(--azul); color:white; padding:15px; border-radius:12px; border:none; font-weight:800;" onclick="finalizarVenta('Tarjeta')">💳 TARJETA</button>
+    </div>
+    <button onclick="toggleCheckout()" style="width:100%; padding:15px; border:none; background:none; color:#999;">Regresar</button>
+</div>
+
+<script>
+    let menuData = JSON.parse(localStorage.getItem('mex_menu')) || {
+        tacos: { items: [{n: "Pastor", p: 18}], tieneVerdura: true },
+        bebidas: { items: [{n: "Coca", p: 25}], tieneVerdura: false }
+    };
+    let extrasGlobales = JSON.parse(localStorage.getItem('mex_extras')) || [];
+    let tickets = JSON.parse(localStorage.getItem('mex_mesas')) || { "Mesa 1": [] };
+    let ventasHoy = JSON.parse(localStorage.getItem('mex_ventas_hoy')) || [];
+    let historial = JSON.parse(localStorage.getItem('mex_historial')) || [];
+
+    let mesaActiva = Object.keys(tickets) || "Mesa 1";
+    let catActiva = Object.keys(menuData) || "";
+    let tempProd = null;
+    let tempVerdura = "C/ Verdura";
+    let extrasSeleccionados = [];
+
+    function init() { renderTabs(); renderCategorias(); renderMenu(); actualizarInterfaz(); }
+
+    function saveMenu() { localStorage.setItem('mex_menu', JSON.stringify(menuData)); }
+    function toggleCheckout() { document.getElementById('checkout-panel').classList.toggle('open'); }
+    function cerrarModal(id) { document.getElementById(id).style.display = 'none'; }
+    function cerrarCorte() { document.getElementById('view-corte').style.display = 'none'; }
+
+    // --- ADMIN CATS (RECUADROS) ---
+    function abrirAdminCats() {
+        document.getElementById('modal-admin-cats').style.display = 'flex';
+        renderAdminCats();
+    }
+    function renderAdminCats() {
+        document.getElementById('grid-admin-cats').innerHTML = Object.keys(menuData).map(cat => `
+            <div class="card-select ${menuData[cat].tieneVerdura ? 'active' : ''}" onclick="toggleVerduraCat('${cat}')">
+                <b>${cat}</b>
+                <span>${menuData[cat].tieneVerdura ? 'CON VERDURA' : 'SIN VERDURA'}</span>
+            </div>`).join('');
+    }
+    function toggleVerduraCat(cat) {
+        menuData[cat].tieneVerdura = !menuData[cat].tieneVerdura;
+        saveMenu(); renderAdminCats(); renderCategorias();
+    }
+
+    // --- ADMIN EXTRAS ---
+    function abrirAdminExtras() {
+        document.getElementById('modal-admin-extras').style.display = 'flex';
+        const select = document.getElementById('new-extra-cat');
+        select.innerHTML = Object.keys(menuData).map(c => `<option value="${c}">${c.toUpperCase()}</option>`).join('');
+        renderAdminExtras();
+    }
+    function renderAdminExtras() {
+        document.getElementById('lista-admin-extras').innerHTML = extrasGlobales.map((ex, idx) => `
+            <div class="extra-row">
+                <div style="font-size:0.75rem;"><b>${ex.n}</b> (+$${ex.p}) en ${ex.cat}</div>
+                <button onclick="eliminarExtraGlobal(${idx})" style="background:none; border:none; color:var(--rojo);">✕</button>
+            </div>`).join('') || "<p style='text-align:center; color:#999; font-size:0.6rem;'>No hay extras</p>";
+    }
+    function agregarExtraGlobal() {
+        let n = document.getElementById('new-extra-name').value;
+        let p = parseInt(document.getElementById('new-extra-price').value);
+        let c = document.getElementById('new-extra-cat').value;
+        if(n && p) {
+            extrasGlobales.push({n, p, cat: c});
+            localStorage.setItem('mex_extras', JSON.stringify(extrasGlobales));
+            renderAdminExtras();
+            document.getElementById('new-extra-name').value = '';
+            document.getElementById('new-extra-price').value = '';
+        }
+    }
+    function eliminarExtraGlobal(idx) {
+        extrasGlobales.splice(idx, 1);
+        localStorage.setItem('mex_extras', JSON.stringify(extrasGlobales));
+        renderAdminExtras();
+    }
+
+    // --- SELECCION DE PRODUCTO (RECUADROS) ---
+    function seleccionarProducto(p) {
+        tempProd = p;
+        extrasSeleccionados = [];
+        tempVerdura = "C/ Verdura";
+        document.getElementById('modal-titulo-prod').innerText = p.n;
+        document.getElementById('modal-precio-base').innerText = `$${p.p}`;
+        
+        // Verdura
+        document.getElementById('seccion-verdura').style.display = menuData[catActiva].tieneVerdura ? 'block' : 'none';
+        setVerdura('C/ Verdura');
+
+        // Extras Filtrados
+        let filtrados = extrasGlobales.filter(ex => ex.cat === catActiva);
+        document.getElementById('titulo-extras').style.display = filtrados.length ? 'block' : 'none';
+        document.getElementById('grid-extras-pedido').innerHTML = filtrados.map(ex => `
+            <div class="card-select" onclick="toggleExtraPedido('${ex.n}', this)">
+                <b>${ex.n}</b>
+                <span>+$${ex.p}</span>
+            </div>`).join('');
+
+        document.getElementById('modal-opciones').style.display = 'flex';
+        actualizarTotalModal();
+    }
+
+    function setVerdura(v) {
+        tempVerdura = v;
+        document.getElementById('card-con-v').classList.toggle('active', v === 'C/ Verdura');
+        document.getElementById('card-sin-v').classList.toggle('active', v === 'S/ Verdura');
+    }
+
+    function toggleExtraPedido(nombre, el) {
+        el.classList.toggle('active');
+        let obj = extrasGlobales.find(e => e.n === nombre);
+        if(el.classList.contains('active')) extrasSeleccionados.push(obj);
+        else extrasSeleccionados = extrasSeleccionados.filter(e => e.n !== nombre);
+        actualizarTotalModal();
+    }
+
+    function actualizarTotalModal() {
+        let total = tempProd.p + extrasSeleccionados.reduce((a,b) => a + b.p, 0);
+        document.getElementById('total-modal').innerText = `($${total})`;
+    }
+
+    function confirmarPedido() {
+        let nombre = tempProd.n;
+        if(menuData[catActiva].tieneVerdura) nombre += ` (${tempVerdura})`;
+        if(extrasSeleccionados.length) nombre += " + " + extrasSeleccionados.map(e => e.n).join(', ');
+        
+        let totalFinal = tempProd.p + extrasSeleccionados.reduce((a,b) => a + b.p, 0);
+        tickets[mesaActiva].push({ n: nombre, p: totalFinal, qty: 1 });
+        
+        localStorage.setItem('mex_mesas', JSON.stringify(tickets));
+        actualizarInterfaz(); cerrarModal('modal-opciones');
+    }
+
+    // --- RESTO DE FUNCIONALIDAD ---
+    function renderTabs() {
+        document.getElementById('tabs-mesas').innerHTML = Object.keys(tickets).map(m => `
+            <div class="tab-wrapper ${m === mesaActiva ? 'active' : ''}">
+                <button class="tab" onclick="mesaActiva='${m}'; renderTabs(); actualizarInterfaz();">${m}</button>
+                <button class="btn-del-mesa" onclick="eliminarMesa('${m}', event)">×</button>
+            </div>`).join('');
+    }
+
+    function renderCategorias() {
+        document.getElementById('cats-list').innerHTML = Object.keys(menuData).map(cat => `
+            <button class="cat-btn ${cat === catActiva ? 'active' : ''}" onclick="catActiva='${cat}'; renderCategorias(); renderMenu();">${cat.toUpperCase()}</button>
+        `).join('');
+    }
+
+    function renderMenu(f='') {
+        let items = menuData[catActiva]?.items || [];
+        document.getElementById('menu-grid').innerHTML = items.map((p, idx) => {
+            if(f && !p.n.toLowerCase().includes(f.toLowerCase())) return '';
+            return `<div class="p-card" onclick='seleccionarProducto(${JSON.stringify(p)})'>
+                <h4>${p.n}</h4><p style="color:var(--verde); font-weight:800;">$${p.p}</p>
+            </div>`;
+        }).join('');
+    }
+
+    function actualizarInterfaz() {
+        let it = tickets[mesaActiva] || [];
+        document.getElementById('txt-total').innerText = `$${it.reduce((a,b) => a + (b.p*b.qty), 0)}`;
+        document.getElementById('cart-badge').innerText = it.reduce((a,b) => a + b.qty, 0);
+        document.getElementById('lista-comanda').innerHTML = it.map((it, idx) => `
+            <div class="extra-row"><div><b>${it.qty}x</b> ${it.n}</div><span>$${it.p} <button onclick="eliminarDelTicket(${idx})" style="color:red; border:none; background:none;">✕</button></span></div>`).join('');
+    }
+
+    function eliminarDelTicket(idx) {
+        tickets[mesaActiva].splice(idx, 1);
+        localStorage.setItem('mex_mesas', JSON.stringify(tickets));
+        actualizarInterfaz();
+    }
+
+    function abrirModalEfectivo() {
+        let total = tickets[mesaActiva].reduce((a,b) => a + (b.p*b.qty), 0);
+        if(total === 0) return;
+        document.getElementById('txt-total-efectivo').innerText = `TOTAL: $${total}`;
+        document.getElementById('modal-efectivo').style.display = 'flex';
+    }
+
+    function finalizarVenta(met) {
+        let total = tickets[mesaActiva].reduce((a,b) => a + (b.p*b.qty), 0);
+        if(total === 0) return;
+        ventasHoy.push({ total, metodo: met, mesa: mesaActiva, detalle: [...tickets[mesaActiva]], hora: new Date().toLocaleTimeString() });
+        localStorage.setItem('mex_ventas_hoy', JSON.stringify(ventasHoy));
+        tickets[mesaActiva] = [];
+        localStorage.setItem('mex_mesas', JSON.stringify(tickets));
+        actualizarInterfaz(); alert("Venta Exitosa");
+        if(document.getElementById('checkout-panel').classList.contains('open')) toggleCheckout();
+        cerrarModal('modal-efectivo');
+    }
+
+    function finalizarVentaEfectivoConfirmada() { finalizarVenta('Efectivo'); }
+
+    function mostrarOtro() { document.getElementById('input-otro-pago').style.display = 'block'; }
+    function calcularCambio(v) {
+        let total = tickets[mesaActiva].reduce((a,b) => a + (b.p*b.qty), 0);
+        document.getElementById('txt-cambio-valor').innerText = `$${v - total > 0 ? v - total : 0}`;
+        document.getElementById('resultado-cambio').style.display = 'block';
+    }
+
+    function abrirCorte() {
+        document.getElementById('view-corte').style.display = 'block';
+        let t = ventasHoy.reduce((a,b) => a + b.total, 0);
+        document.getElementById('corte-total').innerText = `$${t}`;
+        document.getElementById('corte-por-mesas').innerHTML = ventasHoy.map(v => `<div class="extra-row"><span>${v.mesa} (${v.metodo})</span><b>$${v.total}</b></div>`).join('') || "Sin ventas";
+    }
+
+    function cerrarTurno() {
+        if(!ventasHoy.length) return;
+        if(confirm("¿Cerrar turno?")) {
+            historial.push({ fecha: new Date().toLocaleString(), total: ventasHoy.reduce((a,b) => a + b.total, 0) });
+            localStorage.setItem('mex_historial', JSON.stringify(historial));
+            ventasHoy = []; localStorage.setItem('mex_ventas_hoy', JSON.stringify(ventasHoy));
+            abrirCorte();
+        }
+    }
+
+    function agregarNuevaMesa() {
+        let n = prompt("Nombre mesa:");
+        if(n) { tickets[n] = []; mesaActiva = n; renderTabs(); actualizarInterfaz(); }
+    }
+    
+    function eliminarMesa(nombre, e) {
+        e.stopPropagation();
+        if(confirm(`¿Eliminar ${nombre}?`)) {
+            delete tickets[nombre];
+            mesaActiva = Object.keys(tickets) || "Mesa 1";
+            if(!tickets[mesaActiva]) tickets[mesaActiva] = [];
+            localStorage.setItem('mex_mesas', JSON.stringify(tickets));
+            renderTabs(); actualizarInterfaz();
+        }
+    }
+
+    function crearNuevaSeccion() {
+        let n = prompt("Nombre categoría:");
+        if(n) { menuData[n.toLowerCase()] = { items: [], tieneVerdura: false }; saveMenu(); renderCategorias(); }
+    }
+
+    function crearProductoAlMenu() {
+        let n = prompt("Nombre producto:");
+        let p = prompt("Precio:");
+        if(n && p) { menuData[catActiva].items.push({n, p: parseInt(p)}); saveMenu(); renderMenu(); }
+    }
+
+    function enviarTicketWhatsApp() {
+        let mesaItems = tickets[mesaActiva];
+        let tel = document.getElementById('num-whatsapp').value;
+        if(!mesaItems.length) return;
+        let total = mesaItems.reduce((a,b) => a + (b.p*b.qty), 0);
+        let msg = `*🌮 LA MEXICANA 🌮*%0ATotal: *$${total}*`;
+        window.open(`https://wa.me/${tel}?text=${msg}`, '_blank');
+    }
+</script>
+</body>
+</html>
